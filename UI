@@ -1,0 +1,2405 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SMflix Cinematic Glass Demo</title>
+<style>
+  :root {
+    --accent: #00d2ff;
+    --accent-rgb: 0, 210, 255;
+    --bg: #000000;
+    --surface: rgba(255, 255, 255, 0.06);
+    --surface-strong: rgba(255, 255, 255, 0.12);
+    --border: rgba(255, 255, 255, 0.11);
+    --text: #ffffff;
+    --text-muted: rgba(255, 255, 255, 0.62);
+    --font-scale: 1;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  body {
+    background: #0a0a0c;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* ==================== PHONE FRAME ==================== */
+  .phone {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    font-size: calc(14px * var(--font-scale));
+    transition: background 0.4s ease, color 0.4s ease;
+  }
+
+  @media (min-width: 520px) {
+    body {
+      background: radial-gradient(circle at 50% 0%, #1b1f2a 0%, #070709 70%);
+    }
+    .phone {
+      width: 393px;
+      height: 852px;
+      max-height: 94vh;
+      border-radius: 46px;
+      border: 8px solid #1c1c20;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  /* Theme Modes */
+  .phone.theme-dark {
+    --accent: #ffffff;
+    --accent-rgb: 255, 255, 255;
+    --bg: #000000;
+    --surface: rgba(255, 255, 255, 0.07);
+    --surface-strong: rgba(255, 255, 255, 0.14);
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #ffffff;
+    --text-muted: rgba(255, 255, 255, 0.58);
+  }
+
+  .phone.theme-light {
+    --bg: #f4f5f8;
+    --surface: rgba(0, 0, 0, 0.05);
+    --surface-strong: rgba(0, 0, 0, 0.1);
+    --border: rgba(0, 0, 0, 0.1);
+    --text: #0d0f14;
+    --text-muted: rgba(13, 15, 20, 0.62);
+  }
+
+  /* Dynamic Ambient Background Glow */
+  .ambient-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb), 0.24) 0%, rgba(0, 0, 0, 0) 58%);
+    transition: background 0.6s ease, opacity 0.5s ease;
+  }
+  .phone.theme-dark .ambient-bg {
+    opacity: 0;
+  }
+
+  /* ==================== SCROLLABLE MAIN VIEW ==================== */
+  .viewport {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 108px;
+    scrollbar-width: none;
+  }
+  .viewport::-webkit-scrollbar { display: none; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.28s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ==================== PULL-TO-REVEAL TOP BAR ==================== */
+  .top-bar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 999px;
+    background: rgba(14, 14, 18, 0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    transform: translateY(-140%);
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .phone.theme-light .top-bar {
+    background: rgba(255, 255, 255, 0.86);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+  }
+  .top-bar.visible {
+    transform: translateY(0);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    padding-left: 4px;
+    flex-shrink: 0;
+  }
+  .brand-ribbon {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+  }
+  .phone.theme-dark .brand-ribbon {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .top-pills {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--surface);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .seg-btn.active {
+    background: var(--accent);
+    color: #000;
+  }
+  .phone.theme-dark .seg-btn.active {
+    background: #fff;
+    color: #000;
+  }
+
+  .icon-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .icon-circle:active { transform: scale(0.92); }
+
+  /* Pull Indicator */
+  .pull-indicator {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-70px);
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(16, 16, 20, 0.88);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    pointer-events: none;
+    transition: transform 0.22s ease, opacity 0.22s ease;
+    opacity: 0;
+  }
+  .pull-indicator.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .pull-indicator.refreshing {
+    opacity: 1;
+    transform: translateX(-50%) translateY(54px);
+  }
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-top-color: var(--accent);
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ==================== HERO BANNER ==================== */
+  .hero {
+    position: relative;
+    width: 100%;
+    height: 410px;
+    overflow: hidden;
+    background: #050507;
+  }
+  .hero-art {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.55s ease;
+  }
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.12) 40%, rgba(0,0,0,0.94) 94%, var(--bg) 100%);
+  }
+  .phone.theme-light .hero-scrim {
+    background: linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.08) 40%, rgba(244,245,248,0.95) 95%, var(--bg) 100%);
+  }
+  .hero-content {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 20px;
+    z-index: 2;
+  }
+  .hero-title {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .hero-meta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn-play {
+    flex: 1;
+    max-width: 170px;
+    height: 42px;
+    border-radius: 999px;
+    border: none;
+    background: var(--accent);
+    color: #000;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.32);
+    transition: transform 0.15s ease, background 0.5s ease;
+  }
+  .phone.theme-dark .btn-play {
+    background: #fff;
+    color: #000;
+    box-shadow: 0 8px 22px rgba(255, 255, 255, 0.14);
+  }
+  .btn-play:active { transform: scale(0.95); }
+
+  .btn-glass-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .phone.theme-light .btn-glass-icon {
+    background: rgba(0, 0, 0, 0.12);
+    color: #0d0f14;
+    border-color: rgba(0, 0, 0, 0.15);
+  }
+  .btn-glass-icon:active { transform: scale(0.92); }
+
+  /* 5s Progress Indicator Dots */
+  .hero-dots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .hero-dot {
+    width: 6px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+    overflow: hidden;
+    cursor: pointer;
+    transition: width 0.28s ease;
+    position: relative;
+  }
+  .phone.theme-light .hero-dot {
+    background: rgba(0, 0, 0, 0.2);
+  }
+  .hero-dot.active {
+    width: 28px;
+  }
+  .hero-dot-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+  .phone.theme-dark .hero-dot-fill { background: #ffffff; }
+
+  /* ==================== STICKY SWITCHER ==================== */
+  .sticky-switch {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+    background: linear-gradient(180deg, var(--bg) 60%, rgba(0,0,0,0) 100%);
+  }
+  .mode-pill {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    backdrop-filter: blur(16px);
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 7px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: #000;
+  }
+  .phone.theme-dark .mode-btn.active { background: #fff; color: #000; }
+
+  /* ==================== ROWS & POSTERS ==================== */
+  .section {
+    margin-top: 28px;
+    padding: 0 16px;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .section-link {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .h-row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 0 16px 4px;
+    scrollbar-width: none;
+  }
+  .h-row::-webkit-scrollbar { display: none; }
+
+  .poster-card {
+    position: relative;
+    flex: 0 0 120px;
+    height: 174px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #141418;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    touch-action: pan-x pan-y;
+    transition: transform 0.2s ease;
+  }
+  .poster-card:active { transform: scale(0.96); }
+  .poster-art { width: 100%; height: 100%; }
+  .poster-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 8.5px;
+    font-weight: 800;
+    background: rgba(0, 0, 0, 0.68);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .poster-plus {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(0, 0, 0, 0.62);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .poster-plus.added {
+    background: var(--accent);
+    color: #000;
+    border-color: transparent;
+  }
+
+  /* Continue Watching Cards */
+  .cw-card {
+    flex: 0 0 190px;
+    cursor: pointer;
+  }
+  .cw-thumb {
+    position: relative;
+    width: 100%;
+    height: 112px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+  .cw-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3.5px;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .cw-progress-fill {
+    height: 100%;
+    background: var(--accent);
+  }
+  .cw-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .cw-ep {
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  /* Explore Section */
+  .chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .explore-chip {
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .explore-chip.active {
+    background: var(--accent);
+    color: #000;
+    border-color: transparent;
+  }
+  .poster-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .poster-grid .poster-card {
+    flex: unset;
+    width: 100%;
+    height: 158px;
+  }
+
+  /* ==================== MY VAULT ==================== */
+  .page-header {
+    padding: 20px 16px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .page-title {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 0 16px;
+  }
+  .stat-tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 6px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--text);
+    transition: all 0.2s ease;
+  }
+  .stat-tile.active {
+    background: rgba(var(--accent-rgb), 0.18);
+    border-color: var(--accent);
+  }
+  .stat-num {
+    font-size: 18px;
+    font-weight: 900;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .stat-lbl {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  .vault-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px 16px 10px;
+  }
+  .vault-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    outline: none;
+  }
+  .vault-select option { background: #141418; color: #fff; }
+  .vault-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .vault-card {
+    display: flex;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px;
+    align-items: center;
+  }
+  .vault-thumb {
+    width: 62px;
+    height: 86px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .vault-body { flex: 1; min-width: 0; }
+  .vault-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vault-meta {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin: 2px 0 6px;
+  }
+  .vault-prog-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-strong);
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .vault-prog-fill {
+    height: 100%;
+    background: var(--accent);
+  }
+  .vault-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .v-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-strong);
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 5px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .v-btn.primary {
+    background: var(--accent);
+    color: #000;
+    border-color: transparent;
+  }
+  .v-btn:active { transform: scale(0.94); }
+
+  /* ==================== SETTINGS HUB ==================== */
+  .s-search {
+    margin: 0 16px 14px;
+    width: calc(100% - 32px);
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  .ext-banner {
+    margin: 0 16px 14px;
+    padding: 14px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.22), rgba(168, 85, 247, 0.16));
+    border: 1px solid rgba(var(--accent-rgb), 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+  .phone.theme-dark .ext-banner {
+    background: var(--surface);
+    border-color: var(--border);
+  }
+  .s-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 16px;
+  }
+  .s-cat-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 14px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    color: var(--text);
+  }
+  .s-cat-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .s-cat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--surface-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+  .s-cat-title { font-size: 13px; font-weight: 800; }
+  .s-cat-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+
+  /* ==================== FLOATING 3-ICON BOTTOM NAV ==================== */
+  .bottom-nav {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(16, 16, 20, 0.86);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--border);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  }
+  .phone.theme-light .bottom-nav {
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14);
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-btn span.lbl { display: none; }
+  .nav-btn.active {
+    background: var(--accent);
+    color: #000;
+    padding: 0 18px;
+  }
+  .phone.theme-dark .nav-btn.active { background: #fff; color: #000; }
+  .nav-btn.active span.lbl { display: inline; }
+
+  /* ==================== OVERLAYS & MODALS ==================== */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 80;
+    background: var(--bg);
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+  }
+  .overlay.open { transform: translateY(0); }
+
+  .ov-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .phone.theme-light .ov-head { background: rgba(244, 245, 248, 0.85); }
+  .ov-title { font-size: 16px; font-weight: 800; color: var(--text); }
+
+  /* Subpage Controls */
+  .s-group-title {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin: 16px 16px 6px;
+  }
+  .s-group {
+    margin: 0 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .s-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .s-row:last-child { border-bottom: none; }
+  .s-row-text strong { display: block; font-size: 12.5px; color: var(--text); }
+  .s-row-text span { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .toggle {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--surface-strong);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s ease;
+  }
+  .toggle.on { background: var(--accent); border-color: transparent; }
+  .toggle.on::after { transform: translateX(18px); background: #000; }
+
+  .s-btn {
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-strong);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .s-btn.primary { background: var(--accent); color: #000; border-color: transparent; }
+  .s-btn.danger { background: rgba(239, 68, 68, 0.2); color: #f87171; border-color: rgba(239, 68, 68, 0.35); }
+  .s-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(0,0,0,0.28);
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+  }
+
+  /* Hold-to-Peek Glass Overlay */
+  .peek-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 120;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .peek-overlay.open { opacity: 1; }
+  .peek-poster {
+    width: 210px;
+    height: 300px;
+    border-radius: 24px;
+    overflow: hidden;
+    border: 2px solid var(--accent);
+    box-shadow: 0 24px 60px rgba(var(--accent-rgb), 0.35);
+    margin-bottom: 18px;
+    transform: scale(0.92);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .peek-overlay.open .peek-poster { transform: scale(1); }
+  .peek-meta { text-align: center; max-width: 280px; }
+  .peek-meta h3 { font-size: 20px; font-weight: 900; color: #fff; margin-bottom: 4px; }
+  .peek-meta p { font-size: 12px; color: rgba(255, 255, 255, 0.75); line-height: 1.45; }
+
+  /* Generic Modal Dialog */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 160;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 320px;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 22px;
+    padding: 18px;
+    color: #fff;
+  }
+  .modal-box h3 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .s-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(20, 20, 24, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 999px;
+    z-index: 190;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ==================== OPENING SPLASH SCENE ==================== */
+  .splash-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 250;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer;
+  }
+  .splash-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(1.06);
+  }
+  .splash-glow {
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 210, 255, 0.38) 0%, rgba(168, 85, 247, 0.22) 45%, rgba(0, 0, 0, 0) 72%);
+    filter: blur(20px);
+    animation: splashPulse 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes splashPulse {
+    0%, 100% { transform: scale(0.88); opacity: 0.55; }
+    50% { transform: scale(1.18); opacity: 0.95; }
+  }
+  .splash-ribbon-svg {
+    position: relative;
+    z-index: 2;
+    width: 112px;
+    height: 112px;
+    filter: drop-shadow(0 0 24px rgba(0, 210, 255, 0.42));
+  }
+  .splash-path {
+    stroke-dasharray: 280;
+    stroke-dashoffset: 280;
+    animation: drawRibbon 1.2s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  }
+  .splash-play {
+    opacity: 0;
+    transform-origin: center;
+    animation: fadePlay 0.55s ease 0.8s forwards;
+  }
+  @keyframes drawRibbon { to { stroke-dashoffset: 0; } }
+  @keyframes fadePlay {
+    from { opacity: 0; transform: scale(0.65); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .splash-wordmark {
+    position: relative;
+    z-index: 2;
+    margin-top: 10px;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    background: linear-gradient(90deg, #ffffff 0%, #00d2ff 48%, #a855f7 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: wordmarkIn 0.6s ease 0.65s forwards;
+  }
+  @keyframes wordmarkIn { to { opacity: 1; transform: translateY(0); } }
+  .splash-loader {
+    position: relative;
+    z-index: 2;
+    width: 126px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    margin-top: 22px;
+  }
+  .splash-loader-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #00d2ff, #a855f7, #ffffff);
+    animation: splashLoad 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+  }
+  @keyframes splashLoad { to { width: 100%; } }
+  .splash-skip {
+    position: absolute;
+    bottom: 34px;
+    z-index: 2;
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.45);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ==================== "WHO'S WATCHING?" PROFILE GATE ==================== */
+  .profile-gate {
+    position: absolute;
+    inset: 0;
+    z-index: 200;
+    background: radial-gradient(circle at 50% 18%, rgba(0, 210, 255, 0.16), rgba(0, 0, 0, 0.96) 58%), #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 46px 24px 34px;
+    color: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(1.03);
+    transition: opacity 0.38s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .profile-gate.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+  }
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    width: 100%;
+    max-width: 290px;
+  }
+  .gate-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 18px;
+  }
+  .gate-card:active { transform: scale(0.93); }
+  .gate-avatar {
+    position: relative;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gate-avatar.add {
+    background: rgba(255, 255, 255, 0.06);
+    border: 2px dashed rgba(255, 255, 255, 0.34);
+    font-size: 28px;
+    color: #fff;
+  }
+  .gate-badge {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    font-size: 8px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="ambient-bg"></div>
+
+  <!-- Pull Indicator -->
+  <div class="pull-indicator" id="pullIndicator">
+    <div class="spinner" id="pullSpinner" style="display:none;"></div>
+    <span id="pullText">Pull to show menu</span>
+  </div>
+
+  <!-- Two-Stage Pull-to-Reveal Top Bar -->
+  <header class="top-bar" id="topBar">
+    <div class="brand">
+      <div class="brand-ribbon">S</div>
+      <span>SMflix</span>
+    </div>
+    <div class="top-pills">
+      <button class="seg-btn active" id="segCinema" onclick="setSection('cinema')">Cinema</button>
+      <button class="seg-btn" id="segAnime" onclick="setSection('anime')">Anime</button>
+    </div>
+    <button class="icon-circle" onclick="openSearch()" aria-label="Search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+    </button>
+  </header>
+
+  <!-- Main Scroll Viewport -->
+  <main class="viewport" id="viewport">
+    <!-- HOME TAB -->
+    <section class="tab-panel active" id="tabHome">
+      <div id="heroWrap"></div>
+      <div class="sticky-switch">
+        <div class="mode-pill">
+          <button class="mode-btn active" id="modeDiscover" onclick="setHomeMode('discover')">Discover</button>
+          <button class="mode-btn" id="modeExplore" onclick="setHomeMode('explore')">Explore</button>
+        </div>
+      </div>
+      <div id="discoverWrap"></div>
+      <div id="exploreWrap" style="display:none;"></div>
+    </section>
+
+    <!-- MY VAULT TAB -->
+    <section class="tab-panel" id="tabVault">
+      <div class="page-header">
+        <h1 class="page-title">My Vault</h1>
+        <button class="s-btn" onclick="openProfileGate()">Switch Profile</button>
+      </div>
+      <div id="vaultWrap"></div>
+    </section>
+
+    <!-- SETTINGS TAB -->
+    <section class="tab-panel" id="tabSettings">
+      <div class="page-header">
+        <h1 class="page-title">Settings</h1>
+      </div>
+      <input class="s-search" id="settingsSearch" placeholder="Search settings..." oninput="renderSettingsHub()">
+      <div id="settingsHubWrap"></div>
+    </section>
+  </main>
+
+  <!-- Pure 3-Icon Floating Sliding Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="navHome" onclick="setTab('home')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+      <span class="lbl">Home</span>
+    </button>
+    <button class="nav-btn" id="navVault" onclick="setTab('vault')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span class="lbl">Vault</span>
+    </button>
+    <button class="nav-btn" id="navSettings" onclick="setTab('settings')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.32.14.66.21 1 .21H21a2 2 0 1 1 0 4h-.09c-.66 0-1.26.39-1.51 1z"/></svg>
+      <span class="lbl">Settings</span>
+    </button>
+  </nav>
+
+  <!-- Full-Screen Details Overlay -->
+  <div class="overlay" id="detailsModal">
+    <div class="ov-head">
+      <button class="icon-circle" onclick="closeDetails()">←</button>
+      <span class="ov-title" id="detailsHeaderTitle">Details</span>
+      <div style="width:32px;"></div>
+    </div>
+    <div id="detailsBody" style="padding-bottom:40px;"></div>
+  </div>
+
+  <!-- Search Overlay -->
+  <div class="overlay" id="searchModal">
+    <div class="ov-head" style="gap:10px;">
+      <button class="icon-circle" onclick="closeSearch()">←</button>
+      <input class="s-input" id="searchInput" placeholder="Search Cinema & Anime..." oninput="renderSearchResults()" style="flex:1;">
+    </div>
+    <div id="searchResults" style="padding:16px;"></div>
+  </div>
+
+  <!-- Mini Video Player Overlay -->
+  <div class="overlay" id="playerModal">
+    <div class="ov-head">
+      <button class="icon-circle" onclick="closePlayer()">✕</button>
+      <span class="ov-title" id="playerTitle">Playing</span>
+      <button class="s-btn" id="playerSubBtn" onclick="togglePlayerSub()">SUB</button>
+    </div>
+    <div id="playerBody" style="padding:20px 16px;"></div>
+  </div>
+
+  <!-- Settings Subpage Overlay -->
+  <div class="overlay" id="subpageModal">
+    <div class="ov-head">
+      <button class="icon-circle" onclick="closeSubpage()">←</button>
+      <span class="ov-title" id="subpageTitle">Settings</span>
+      <div style="width:32px;"></div>
+    </div>
+    <div id="subpageBody" style="padding-bottom:40px;"></div>
+  </div>
+
+  <!-- Hold-to-Peek Glass Overlay -->
+  <div class="peek-overlay" id="peekOverlay">
+    <div class="peek-poster" id="peekPoster"></div>
+    <div class="peek-meta" id="peekMeta"></div>
+  </div>
+
+  <!-- Generic Modal Dialog -->
+  <div class="modal-backdrop" id="sModal">
+    <div class="modal-box" id="sModalBox"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Opening Splash Scene -->
+  <div class="splash-screen" id="splashScreen" onclick="finishSplash()">
+    <div class="splash-glow"></div>
+    <svg class="splash-ribbon-svg" viewBox="0 0 120 120" fill="none">
+      <defs>
+        <linearGradient id="smGrad" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#00d2ff"/>
+          <stop offset="50%" stop-color="#a855f7"/>
+          <stop offset="100%" stop-color="#ff4b2b"/>
+        </linearGradient>
+      </defs>
+      <path class="splash-path" d="M84 30 C76 18, 42 16, 32 34 C22 52, 46 58, 60 60 C74 62, 98 68, 88 86 C78 104, 44 102, 34 90" stroke="url(#smGrad)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon class="splash-play" points="54,48 54,72 74,60" fill="#ffffff"/>
+    </svg>
+    <div class="splash-wordmark">SMflix</div>
+    <div class="splash-loader"><div class="splash-loader-bar" id="splashLoaderBar"></div></div>
+    <div class="splash-skip">Tap to skip</div>
+  </div>
+
+  <!-- Who's Watching? Profile Gate -->
+  <div class="profile-gate" id="profileGate">
+    <div class="brand" style="font-size:18px;">
+      <div class="brand-ribbon" style="width:28px;height:28px;font-size:15px;">S</div>
+      <span>SMflix</span>
+    </div>
+    <div style="text-align:center;width:100%;">
+      <h2 style="font-size:24px;font-weight:900;margin-bottom:6px;">Who's Watching?</h2>
+      <p style="font-size:12px;color:rgba(255,255,255,0.58);margin-bottom:26px;">Choose a profile to load its Vault &amp; theme</p>
+      <div class="gate-grid" id="gateGrid"></div>
+    </div>
+    <button class="s-btn" onclick="replaySplash()" style="border-radius:999px;padding:9px 18px;">↻ Replay Intro</button>
+  </div>
+</div>
+
+<script>
+  /* ==================== CATALOG DATA ==================== */
+  const GENRE_ACCENTS = {
+    "Sci-Fi": ["#00d2ff", "0, 210, 255"],
+    "Action": ["#ff4b2b", "255, 75, 43"],
+    "Thriller": ["#a855f7", "168, 85, 247"],
+    "Drama": ["#f59e0b", "245, 158, 11"],
+    "Shonen": ["#ef4444", "239, 68, 68"],
+    "Dark Fantasy": ["#ec4899", "236, 72, 153"],
+    "Fantasy": ["#10b981", "16, 185, 129"]
+  };
+
+  const CATALOG = [
+    { id: "dune2", title: "Dune: Part Two", section: "cinema", genre: "Sci-Fi", year: 2024, rating: 8.9, badge: "4K", eps: 1, colors: ["#c2410c", "#1e1b4b"], desc: "Paul Atreides unites with Chani and the Fremen while seeking revenge." },
+    { id: "nova", title: "Nova Drift", section: "cinema", genre: "Sci-Fi", year: 2025, rating: 9.1, badge: "4K", eps: 3, colors: ["#0284c7", "#090d16"], desc: "A lone navigator decodes a deep-space signal drifting past Saturn." },
+    { id: "wick4", title: "John Wick: Ch. 4", section: "cinema", genre: "Action", year: 2023, rating: 8.4, badge: "4K", eps: 1, colors: ["#b91c1c", "#111827"], desc: "John Wick uncovers a path to defeating The High Table across the globe." },
+    { id: "velvet", title: "Velvet Echo", section: "cinema", genre: "Thriller", year: 2026, rating: 9.2, badge: "4K", eps: 3, colors: ["#7e22ce", "#0f172a"], desc: "An audio forensic analyst discovers a hidden murder confession inside a vinyl record." },
+    { id: "oppenheimer", title: "Oppenheimer", section: "cinema", genre: "Drama", year: 2023, rating: 8.8, badge: "4K", eps: 1, colors: ["#d97706", "#18181b"], desc: "The story of J. Robert Oppenheimer and his role in developing the atomic bomb." },
+    { id: "inception", title: "Inception", section: "cinema", genre: "Sci-Fi", year: 2020, rating: 9.0, badge: "DUAL", eps: 1, colors: ["#0f766e", "#09090b"], desc: "A thief steals corporate secrets through dream-sharing technology." },
+    { id: "jjk", title: "Jujutsu Kaisen", section: "anime", genre: "Dark Fantasy", year: 2025, rating: 9.3, badge: "SUB/DUB", eps: 3, colors: ["#be123c", "#111827"], desc: "Yuji Itadori battles cursed spirits alongside Tokyo Jujutsu High." },
+    { id: "aot", title: "Attack on Titan", section: "anime", genre: "Action", year: 2023, rating: 9.5, badge: "DUAL", eps: 3, colors: ["#991b1b", "#1c1917"], desc: "Humanity fights for survival behind towering walls against giant Titans." },
+    { id: "frieren", title: "Frieren: Beyond", section: "anime", genre: "Fantasy", year: 2024, rating: 9.4, badge: "SUB/DUB", eps: 3, colors: ["#047857", "#0f172a"], desc: "An elf mage reflects on mortality and friendship after defeating the Demon King." },
+    { id: "cyberedge", title: "CyberEdge", section: "anime", genre: "Sci-Fi", year: 2026, rating: 9.0, badge: "DUAL", eps: 2, colors: ["#0891b2", "#1e1b4b"], desc: "In a neon megacity, a street runner risks everything for one final heist." },
+    { id: "demonslayer", title: "Demon Slayer", section: "anime", genre: "Shonen", year: 2024, rating: 8.9, badge: "SUB/DUB", eps: 2, colors: ["#dc2626", "#18181b"], desc: "Tanjiro seeks a cure for his sister while hunting demons at night." },
+    { id: "shadowblade", title: "Shadow Blade", section: "anime", genre: "Dark Fantasy", year: 2022, rating: 8.7, badge: "SUB/DUB", eps: 2, colors: ["#9d174d", "#09090b"], desc: "An exiled samurai wields a cursed blade to reclaim his fallen clan." }
+  ];
+
+  const CAST_MOCK = [
+    { name: "Timothée C.", role: "Lead", c: "#00d2ff" },
+    { name: "Zendaya", role: "Lead", c: "#a855f7" },
+    { name: "Rebecca F.", role: "Support", c: "#f59e0b" },
+    { name: "Kenji T.", role: "Voice", c: "#ef4444" }
+  ];
+
+  /* ==================== APP STATE ==================== */
+  const state = {
+    tab: "home",
+    section: "cinema",
+    homeMode: "discover",
+    theme: "colorful",
+    heroIndex: 0,
+    heroProgress: 0,
+    exploreFilter: null,
+    vaultFilter: "all",
+    vaultSection: "all",
+    vaultSort: "progress",
+    inProfileGate: true,
+    vault: {},
+    addonsTab: "addons",
+    addonCategory: "All",
+    safeMode: false,
+    addons: [
+      { id: "a1", name: "Torrentio Glass", ver: "v1.4.2", fmt: "MANIFEST", cat: "Streams", latency: 118, enabled: true, url: "https://torrentio.strem.fun/manifest.json" },
+      { id: "a2", name: "CloudAnime Repo", ver: "v2.0.1", fmt: "REPO", cat: "Catalogs", latency: 164, enabled: true, url: "https://raw.githubusercontent.com/repo.json" },
+      { id: "a3", name: "OpenSubtitles Pro", ver: "v3.1.0", fmt: "MANIFEST", cat: "Subtitles", latency: 92, enabled: true, url: "https://opensubtitles.org/manifest.json" },
+      { id: "a4", name: "MetaBridge JS", ver: "v0.9.8", fmt: "JS", cat: "Metadata", latency: 210, enabled: false, url: "https://cdn.example.com/index.js" }
+    ],
+    apis: [
+      { id: "tmdb", name: "TMDB", key: "tmdb_live_84ab92", status: "Active" },
+      { id: "mdblist", name: "MDBList", key: "mdb_99210", status: "Active" },
+      { id: "trakt", name: "Trakt", key: "", status: "Empty" },
+      { id: "anilist", name: "AniList", key: "al_tok_7721", status: "Active" },
+      { id: "simkl", name: "SIMKL", key: "", status: "Empty" },
+      { id: "omdb", name: "OMDb", key: "", status: "Empty" },
+      { id: "fanart", name: "Fanart.tv", key: "", status: "Empty" }
+    ],
+    logs: [
+      "[16:40:12] GET torrentio.strem.fun/manifest.json -> 200 OK (118ms)",
+      "[16:41:03] GET api.themoviedb.org/3/trending -> 200 OK (94ms)",
+      "[16:42:19] WARN cdn.example.com/index.js -> Disabled by user"
+    ],
+    settings: {
+      activeProfile: 0,
+      profiles: [
+        {
+          name: "Jishan", color: "#00a8e8", isKids: false, pinLocked: false, theme: "colorful", section: "cinema",
+          vault: {
+            dune2: { status: "done", ep: 1, total: 1 },
+            nova: { status: "watching", ep: 1, total: 3 },
+            jjk: { status: "watching", ep: 2, total: 3 },
+            aot: { status: "queued", ep: 0, total: 3 },
+            frieren: { status: "watching", ep: 1, total: 3 }
+          }
+        },
+        {
+          name: "Cinema Hub", color: "#8b5cf6", isKids: false, pinLocked: false, theme: "dark", section: "cinema",
+          vault: {
+            wick4: { status: "watching", ep: 1, total: 1 },
+            oppenheimer: { status: "done", ep: 1, total: 1 },
+            velvet: { status: "watching", ep: 2, total: 3 }
+          }
+        },
+        {
+          name: "Anime", color: "#ef4444", isKids: false, pinLocked: true, theme: "colorful", section: "anime",
+          vault: {
+            jjk: { status: "watching", ep: 2, total: 3 },
+            demonslayer: { status: "watching", ep: 1, total: 2 },
+            cyberedge: { status: "done", ep: 2, total: 2 }
+          }
+        },
+        {
+          name: "Kids", color: "#10b981", isKids: true, pinLocked: false, theme: "light", section: "anime",
+          vault: { frieren: { status: "watching", ep: 1, total: 3 } }
+        }
+      ],
+      email: "jishan@smflix.app",
+      phone: "+91 98765 43210",
+      videoQuality: "Auto",
+      autoplayNext: true,
+      autoplayTrailers: true,
+      playbackSpeed: "1.0x",
+      skipIntro: true,
+      resumePos: true,
+      pip: true,
+      bgAudio: false,
+      buffering: "Balanced",
+      loopVideo: false,
+      gestures: true,
+      sleepTimer: "Off",
+      keepAwake: true,
+      hdr: true,
+      dataSaver: false,
+      dlQuality: "1080p",
+      dlWifiOnly: true,
+      dlAutoDelete: false,
+      dlStorage: "Internal",
+      audioLang: "English",
+      subLang: "English",
+      subSize: 14,
+      appLang: "English",
+      pinLock: false,
+      pinCode: "1234",
+      wifiOnly: false,
+      dataWarn: "2 GB",
+      chromecast: true,
+      hideWatched: false,
+      interestRecs: true,
+      notifEp: true,
+      notifRec: true,
+      notifPromo: false,
+      fontScale: 1
+    }
+  };
+
+  /* Sync initial profile vault */
+  state.vault = JSON.parse(JSON.stringify(state.settings.profiles[0].vault));
+
+  /* ==================== HELPERS ==================== */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  function makePosterSVG(item) {
+    const [c1, c2] = item.colors || ["#0284c7", "#0f172a"];
+    return `<svg viewBox="0 0 180 260" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="g_${item.id}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${c1}"/>
+          <stop offset="100%" stop-color="${c2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="180" height="260" fill="url(#g_${item.id})"/>
+      <circle cx="145" cy="52" r="56" fill="rgba(255,255,255,0.12)"/>
+      <circle cx="30" cy="210" r="70" fill="rgba(0,0,0,0.28)"/>
+      <text x="16" y="212" fill="#fff" font-size="18" font-weight="900" font-family="sans-serif">${escapeHtml(item.title.split(":")[0])}</text>
+      <text x="16" y="232" fill="rgba(255,255,255,0.75)" font-size="10" font-weight="700" font-family="sans-serif">${item.year} • ${item.genre}</text>
+    </svg>`;
+  }
+
+  function makeProfileAvatarSVG(prof) {
+    const init = (prof.name || "U").trim().split(/\s+/).map(p => p[0]).slice(0, 2).join("").toUpperCase();
+    return `<svg viewBox="0 0 80 80" width="100%" height="100%">
+      <rect width="80" height="80" fill="${prof.color}"/>
+      <circle cx="40" cy="30" r="14" fill="rgba(255,255,255,0.28)"/>
+      <path d="M16 74 C16 54, 64 54, 64 74" fill="rgba(255,255,255,0.24)"/>
+      <text x="40" y="64" text-anchor="middle" fill="#fff" font-size="14" font-weight="900" font-family="sans-serif">${escapeHtml(init)}</text>
+    </svg>`;
+  }
+
+  function applyAccent(genre) {
+    if (state.theme === "dark") {
+      document.documentElement.style.setProperty("--accent", "#ffffff");
+      document.documentElement.style.setProperty("--accent-rgb", "255, 255, 255");
+      return;
+    }
+    const pair = GENRE_ACCENTS[genre] || ["#00d2ff", "0, 210, 255"];
+    document.documentElement.style.setProperty("--accent", pair[0]);
+    document.documentElement.style.setProperty("--accent-rgb", pair[1]);
+  }
+
+  function sectionItems() {
+    return CATALOG.filter(i => i.section === state.section);
+  }
+
+  /* ==================== SPLASH & PROFILE GATE ==================== */
+  let splashTimeout = null;
+  function startSplash() {
+    clearTimeout(splashTimeout);
+    state.inProfileGate = true;
+    const splash = document.getElementById("splashScreen");
+    splash.classList.remove("hidden");
+    const bar = document.getElementById("splashLoaderBar");
+    if (bar) {
+      bar.style.animation = "none";
+      void bar.offsetWidth;
+      bar.style.animation = "splashLoad 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards";
+    }
+    splashTimeout = setTimeout(finishSplash, 2400);
+  }
+
+  function finishSplash() {
+    clearTimeout(splashTimeout);
+    document.getElementById("splashScreen").classList.add("hidden");
+    renderProfileGate();
+    document.getElementById("profileGate").classList.add("open");
+  }
+
+  function replaySplash() {
+    document.getElementById("profileGate").classList.remove("open");
+    startSplash();
+  }
+
+  function saveCurrentProfile() {
+    const p = state.settings.profiles[state.settings.activeProfile];
+    if (!p) return;
+    p.vault = JSON.parse(JSON.stringify(state.vault));
+    p.theme = state.theme;
+    p.section = state.section;
+  }
+
+  function openProfileGate() {
+    saveCurrentProfile();
+    closeSubpage();
+    hideTopBar();
+    state.inProfileGate = true;
+    renderProfileGate();
+    document.getElementById("profileGate").classList.add("open");
+  }
+
+  function renderProfileGate() {
+    const grid = document.getElementById("gateGrid");
+    if (!grid) return;
+    grid.innerHTML = state.settings.profiles.map((p, i) => `
+      <button class="gate-card" onclick="selectProfile(${i})">
+        <div class="gate-avatar">
+          ${makeProfileAvatarSVG(p)}
+          ${p.isKids ? `<span class="gate-badge">KIDS</span>` : p.pinLocked ? `<span class="gate-badge">PIN</span>` : ""}
+        </div>
+        <span style="font-size:13px;font-weight:700;">${escapeHtml(p.name)}</span>
+      </button>
+    `).join("") + `
+      <button class="gate-card" onclick="openAddProfileModal(true)">
+        <div class="gate-avatar add">+</div>
+        <span style="font-size:13px;font-weight:700;">Add Profile</span>
+      </button>`;
+  }
+
+  function selectProfile(idx) {
+    const p = state.settings.profiles[idx];
+    if (!p) return;
+    state.settings.activeProfile = idx;
+    state.vault = JSON.parse(JSON.stringify(p.vault || {}));
+    state.section = p.section || "cinema";
+    state.heroIndex = 0;
+    state.heroProgress = 0;
+    setTheme(p.theme || "colorful", true);
+    document.getElementById("segCinema").classList.toggle("active", state.section === "cinema");
+    document.getElementById("segAnime").classList.toggle("active", state.section === "anime");
+    state.inProfileGate = false;
+    document.getElementById("profileGate").classList.remove("open");
+    setTab("home");
+    renderAll();
+    showToast("Welcome, " + p.name);
+  }
+
+  function openAddProfileModal(fromGate) {
+    showModal(`<h3>Add Profile</h3>
+      <input class="s-input" id="newProfName" placeholder="Profile name">
+      <div style="display:flex;gap:8px;margin-top:10px;" id="colorPickRow">
+        ${["#00a8e8", "#8b5cf6", "#ef4444", "#10b981", "#f59e0b"].map((c, idx) => `<div onclick="document.querySelectorAll('.cp-dot').forEach(d=>d.style.outline='none'); this.style.outline='2px solid #fff'; window._pickCol='${c}'" class="cp-dot" style="width:24px;height:24px;border-radius:50%;background:${c};cursor:pointer;${idx===0?'outline:2px solid #fff;':''}"></div>`).join("")}
+      </div>
+      <div class="s-modal-actions">
+        <button class="s-btn" onclick="closeModal()">Cancel</button>
+        <button class="s-btn primary" onclick="createProfile(${fromGate ? "true" : "false"})">Create</button>
+      </div>`);
+    window._pickCol = "#00a8e8";
+  }
+
+  function createProfile(fromGate) {
+    const name = (document.getElementById("newProfName").value || "").trim();
+    if (!name) return;
+    state.settings.profiles.push({
+      name,
+      color: window._pickCol || "#00a8e8",
+      isKids: false,
+      pinLocked: false,
+      theme: "colorful",
+      section: "cinema",
+      vault: {}
+    });
+    closeModal();
+    if (fromGate) renderProfileGate();
+    else renderSettingsSubpage("account");
+    showToast("Profile created");
+  }
+
+  /* ==================== NAVIGATION & TOP BAR ==================== */
+  function showTopBar() {
+    document.getElementById("topBar").classList.add("visible");
+  }
+  function hideTopBar() {
+    document.getElementById("topBar").classList.remove("visible");
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    hideTopBar();
+    ["home", "vault", "settings"].forEach(t => {
+      document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+      document.getElementById("nav" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+    });
+    document.getElementById("viewport").scrollTop = 0;
+    if (tab === "vault") renderVault();
+    if (tab === "settings") renderSettingsHub();
+  }
+
+  function setSection(sec) {
+    state.section = sec;
+    state.heroIndex = 0;
+    state.heroProgress = 0;
+    state.exploreFilter = null;
+    hideTopBar();
+    document.getElementById("segCinema").classList.toggle("active", sec === "cinema");
+    document.getElementById("segAnime").classList.toggle("active", sec === "anime");
+    renderHero();
+    renderDiscover();
+    renderExplore();
+  }
+
+  function setHomeMode(mode) {
+    state.homeMode = mode;
+    hideTopBar();
+    document.getElementById("modeDiscover").classList.toggle("active", mode === "discover");
+    document.getElementById("modeExplore").classList.toggle("active", mode === "explore");
+    document.getElementById("discoverWrap").style.display = mode === "discover" ? "block" : "none";
+    document.getElementById("exploreWrap").style.display = mode === "explore" ? "block" : "none";
+  }
+
+  /* ==================== TWO-STAGE PULL-DOWN GESTURE ==================== */
+  const vp = document.getElementById("viewport");
+  let pullStartY = 0;
+  let pulling = false;
+
+  function onPullStart(y) {
+    if (vp.scrollTop <= 12 && state.tab === "home" && !state.inProfileGate) {
+      pullStartY = y;
+      pulling = true;
+    }
+  }
+  function onPullMove(y) {
+    if (!pulling) return;
+    const dist = y - pullStartY;
+    const ind = document.getElementById("pullIndicator");
+    const txt = document.getElementById("pullText");
+    if (dist > 22) {
+      ind.classList.add("show");
+      const topVisible = document.getElementById("topBar").classList.contains("visible");
+      txt.textContent = topVisible ? "Release to refresh" : "Release to show menu";
+    }
+  }
+  function onPullEnd(y) {
+    if (!pulling) return;
+    pulling = false;
+    const dist = y - pullStartY;
+    const ind = document.getElementById("pullIndicator");
+    const sp = document.getElementById("pullSpinner");
+    const txt = document.getElementById("pullText");
+    ind.classList.remove("show");
+    if (dist < 48) return;
+
+    const topBar = document.getElementById("topBar");
+    if (!topBar.classList.contains("visible")) {
+      showTopBar();
+    } else {
+      sp.style.display = "block";
+      txt.textContent = "Refreshing...";
+      ind.classList.add("refreshing");
+      setTimeout(() => {
+        sp.style.display = "none";
+        ind.classList.remove("refreshing");
+        advanceHero();
+        renderDiscover();
+        showToast("Refreshed");
+      }, 850);
+    }
+  }
+
+  vp.addEventListener("touchstart", e => onPullStart(e.touches[0].clientY), { passive: true });
+  vp.addEventListener("touchmove", e => onPullMove(e.touches[0].clientY), { passive: true });
+  vp.addEventListener("touchend", e => onPullEnd(e.changedTouches[0].clientY), { passive: true });
+  vp.addEventListener("mousedown", e => onPullStart(e.clientY));
+  vp.addEventListener("mousemove", e => onPullMove(e.clientY));
+  vp.addEventListener("mouseup", e => onPullEnd(e.clientY));
+  vp.addEventListener("scroll", () => {
+    if (vp.scrollTop > 80) hideTopBar();
+  }, { passive: true });
+
+  /* ==================== HERO BANNER (5s JS PROGRESS DOTS) ==================== */
+  let heroTimer = null;
+  function renderHero() {
+    const items = sectionItems();
+    if (!items.length) return;
+    const item = items[state.heroIndex % items.length];
+    applyAccent(item.genre);
+    const inVault = !!state.vault[item.id];
+    document.getElementById("heroWrap").innerHTML = `
+      <div class="hero" data-peek-id="${item.id}">
+        <div class="hero-art">${makePosterSVG(item)}</div>
+        <div class="hero-scrim"></div>
+        <div class="hero-content">
+          <div class="hero-title">${escapeHtml(item.title)}</div>
+          <div class="hero-meta">${item.year} • ★ ${item.rating} • ${item.genre}</div>
+          <div class="hero-actions">
+            <button class="btn-play" onclick="openPlayer('${item.id}')">▶ Play Now</button>
+            <button class="btn-glass-icon" onclick="toggleVaultItem('${item.id}')" title="Vault">${inVault ? "✓" : "+"}</button>
+            <button class="btn-glass-icon" onclick="shuffleHero()" title="Shuffle">⇄</button>
+          </div>
+          <div class="hero-dots">
+            ${items.map((_, i) => `
+              <div class="hero-dot ${i === (state.heroIndex % items.length) ? "active" : ""}" onclick="jumpHero(${i})">
+                <div class="hero-dot-fill" id="hFill${i}" style="width:${i === (state.heroIndex % items.length) ? state.heroProgress : 0}%;"></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function advanceHero() {
+    const items = sectionItems();
+    state.heroIndex = (state.heroIndex + 1) % items.length;
+    state.heroProgress = 0;
+    renderHero();
+  }
+
+  function jumpHero(idx) {
+    state.heroIndex = idx;
+    state.heroProgress = 0;
+    renderHero();
+  }
+
+  function shuffleHero() {
+    const items = sectionItems();
+    state.heroIndex = Math.floor(Math.random() * items.length);
+    state.heroProgress = 0;
+    renderHero();
+  }
+
+  function startHeroTimer() {
+    clearInterval(heroTimer);
+    heroTimer = setInterval(() => {
+      const paused =
+        state.inProfileGate ||
+        isPeeking ||
+        state.tab !== "home" ||
+        state.homeMode !== "discover" ||
+        document.getElementById("detailsModal").classList.contains("open") ||
+        document.getElementById("searchModal").classList.contains("open") ||
+        document.getElementById("playerModal").classList.contains("open");
+      if (paused) return;
+      state.heroProgress += 1;
+      const items = sectionItems();
+      const fill = document.getElementById("hFill" + (state.heroIndex % items.length));
+      if (fill) fill.style.width = state.heroProgress + "%";
+      if (state.heroProgress >= 100) advanceHero();
+    }, 50);
+  }
+
+  /* ==================== DISCOVER & EXPLORE ==================== */
+  function posterCardHTML(item) {
+    const added = !!state.vault[item.id];
+    return `
+      <div class="poster-card" data-peek-id="${item.id}" onclick="openDetails('${item.id}')">
+        <div class="poster-art">${makePosterSVG(item)}</div>
+        <span class="poster-badge">${item.badge}</span>
+        <button class="poster-plus ${added ? "added" : ""}" onclick="event.stopPropagation(); toggleVaultItem('${item.id}')">${added ? "✓" : "+"}</button>
+      </div>`;
+  }
+
+  function renderDiscover() {
+    const items = sectionItems();
+    const cw = Object.keys(state.vault)
+      .filter(id => state.vault[id].status === "watching")
+      .map(id => ({ item: CATALOG.find(c => c.id === id), v: state.vault[id] }))
+      .filter(x => x.item && x.item.section === state.section);
+
+    const cwHTML = cw.length ? `
+      <div class="section">
+        <div class="section-head"><h3 class="section-title">Continue Watching</h3></div>
+        <div class="h-row">
+          ${cw.map(({ item, v }) => {
+            const pct = Math.min(100, Math.round((v.ep / Math.max(1, v.total)) * 100));
+            return `<div class="cw-card" data-peek-id="${item.id}" onclick="openPlayer('${item.id}')">
+              <div class="cw-thumb">${makePosterSVG(item)}<div class="cw-progress-track"><div class="cw-progress-fill" style="width:${pct}%"></div></div></div>
+              <div class="cw-info"><span>${escapeHtml(item.title)}</span><span class="cw-ep">Ep ${v.ep}/${v.total}</span></div>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>` : "";
+
+    const trending = [...items].sort((a, b) => b.rating - a.rating);
+    const recent = [...items].sort((a, b) => b.year - a.year);
+
+    document.getElementById("discoverWrap").innerHTML = `
+      ${cwHTML}
+      <div class="section">
+        <div class="section-head"><h3 class="section-title">Trending Now</h3></div>
+        <div class="h-row">${trending.map(posterCardHTML).join("")}</div>
+      </div>
+      <div class="section">
+        <div class="section-head"><h3 class="section-title">Fresh Releases</h3></div>
+        <div class="h-row">${recent.map(posterCardHTML).join("")}</div>
+      </div>`;
+  }
+
+  function renderExplore() {
+    const items = sectionItems();
+    const genres = [...new Set(items.map(i => i.genre))];
+    const years = [2026, 2025, 2024, 2023, 2022, 2020];
+    const smart = ["4K Ultra HD", "Dual Audio", "Top Rated 9+", "Weekend Binge"];
+
+    let filtered = items;
+    if (state.exploreFilter) {
+      if (state.exploreFilter === "4K Ultra HD") filtered = items.filter(i => i.badge === "4K");
+      else if (state.exploreFilter === "Dual Audio") filtered = items.filter(i => i.badge.includes("DUAL"));
+      else if (state.exploreFilter === "Top Rated 9+") filtered = items.filter(i => i.rating >= 9.0);
+      else if (state.exploreFilter === "Weekend Binge") filtered = items.filter(i => i.eps >= 2);
+      else if (years.includes(Number(state.exploreFilter))) filtered = items.filter(i => i.year === Number(state.exploreFilter));
+      else filtered = items.filter(i => i.genre === state.exploreFilter);
+    }
+
+    document.getElementById("exploreWrap").innerHTML = `
+      <div class="section">
+        <div class="section-head"><h3 class="section-title">Smart Collections</h3>${state.exploreFilter ? `<span class="section-link" onclick="state.exploreFilter=null; renderExplore();">Clear</span>` : ""}</div>
+        <div class="chip-grid">${smart.map(s => `<button class="explore-chip ${state.exploreFilter===s?'active':''}" onclick="state.exploreFilter='${s}'; renderExplore();">${s}</button>`).join("")}</div>
+      </div>
+      <div class="section">
+        <div class="section-head"><h3 class="section-title">Genres</h3></div>
+        <div class="chip-grid">${genres.map(g => `<button class="explore-chip ${state.exploreFilter===g?'active':''}" onclick="state.exploreFilter='${g}'; renderExplore();">${g}</button>`).join("")}</div>
+      </div>
+      <div class="section">
+        <div class="section-head"><h3 class="section-title">Years</h3></div>
+        <div class="chip-grid">${years.map(y => `<button class="explore-chip ${state.exploreFilter===String(y)?'active':''}" onclick="state.exploreFilter='${y}'; renderExplore();">${y}</button>`).join("")}</div>
+      </div>
+      <div class="section">
+        <div class="section-head"><h3 class="section-title">${state.exploreFilter || "All Titles"} (${filtered.length})</h3></div>
+        <div class="poster-grid">${filtered.map(posterCardHTML).join("")}</div>
+      </div>`;
+  }
+
+  /* ==================== GLOBAL HOLD-TO-PEEK ==================== */
+  let isPeeking = false;
+  let holdTimer = null;
+  let startX = 0, startY = 0;
+
+  function triggerPeek(id) {
+    const item = CATALOG.find(c => c.id === id);
+    if (!item) return;
+    isPeeking = true;
+    applyAccent(item.genre);
+    document.getElementById("peekPoster").innerHTML = makePosterSVG(item);
+    document.getElementById("peekMeta").innerHTML = `<h3>${escapeHtml(item.title)}</h3><p>${item.year} • ★ ${item.rating} • ${item.genre}</p><p style="margin-top:6px;">${escapeHtml(item.desc)}</p>`;
+    document.getElementById("peekOverlay").classList.add("open");
+  }
+
+  function endPeek() {
+    clearTimeout(holdTimer);
+    if (!isPeeking) return;
+    isPeeking = false;
+    document.getElementById("peekOverlay").classList.remove("open");
+    const items = sectionItems();
+    if (items.length) applyAccent(items[state.heroIndex % items.length].genre);
+  }
+
+  const phoneEl = document.getElementById("phone");
+  phoneEl.addEventListener("pointerdown", e => {
+    const card = e.target.closest("[data-peek-id]");
+    if (!card || e.target.closest(".poster-plus") || e.target.closest("button")) return;
+    startX = e.clientX; startY = e.clientY;
+    const id = card.getAttribute("data-peek-id");
+    holdTimer = setTimeout(() => triggerPeek(id), 350);
+  });
+  phoneEl.addEventListener("pointermove", e => {
+    if (!isPeeking && holdTimer && (Math.hypot(e.clientX - startX, e.clientY - startY) > 28)) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+  });
+  phoneEl.addEventListener("pointerup", endPeek);
+  phoneEl.addEventListener("pointercancel", endPeek);
+
+  /* ==================== DETAILS, PLAYER & SEARCH ==================== */
+  function openDetails(id) {
+    if (isPeeking) return;
+    const item = CATALOG.find(c => c.id === id);
+    if (!item) return;
+    applyAccent(item.genre);
+    document.getElementById("detailsHeaderTitle").textContent = item.title;
+    const added = !!state.vault[id];
+    const related = CATALOG.filter(c => c.section === item.section && c.id !== item.id).slice(0, 5);
+    document.getElementById("detailsBody").innerHTML = `
+      <div style="height:260px;position:relative;overflow:hidden;">${makePosterSVG(item)}</div>
+      <div style="padding:16px;">
+        <h2 style="font-size:24px;font-weight:900;color:var(--text);">${escapeHtml(item.title)}</h2>
+        <div style="font-size:12px;color:var(--text-muted);margin:4px 0 12px;">${item.year} • ★ ${item.rating} • ${item.genre} • ${item.badge}</div>
+        <p style="font-size:13px;line-height:1.5;color:var(--text-muted);margin-bottom:16px;">${escapeHtml(item.desc)}</p>
+        <div style="display:flex;gap:10px;margin-bottom:22px;">
+          <button class="btn-play" style="max-width:none;" onclick="openPlayer('${item.id}')">▶ Play</button>
+          <button class="btn-glass-icon" onclick="toggleVaultItem('${item.id}'); openDetails('${item.id}');">${added ? "✓" : "+"}</button>
+        </div>
+        <h4 style="font-size:14px;font-weight:800;margin-bottom:10px;">Cast</h4>
+        <div class="h-row" style="margin:0 -16px 18px;padding:0 16px;">
+          ${CAST_MOCK.map(c => `<div style="text-align:center;flex:0 0 68px;">
+            <div style="width:52px;height:52px;border-radius:50%;margin:0 auto 4px;background:${c.c};display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;">${c.name[0]}</div>
+            <div style="font-size:10px;font-weight:700;">${c.name}</div>
+          </div>`).join("")}
+        </div>
+        <h4 style="font-size:14px;font-weight:800;margin-bottom:10px;">Episodes (${item.eps})</h4>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:22px;">
+          ${Array.from({ length: item.eps }, (_, i) => `
+            <div onclick="openPlayer('${item.id}')" style="padding:11px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;justify-content:space-between;cursor:pointer;">
+              <strong style="font-size:12px;">Episode ${i + 1}</strong><span style="font-size:11px;color:var(--accent);">▶ Play</span>
+            </div>`).join("")}
+        </div>
+        <h4 style="font-size:14px;font-weight:800;margin-bottom:10px;">More Like This</h4>
+        <div class="h-row" style="margin:0 -16px;padding:0 16px;">${related.map(posterCardHTML).join("")}</div>
+      </div>`;
+    document.getElementById("detailsModal").classList.add("open");
+  }
+  function closeDetails() {
+    document.getElementById("detailsModal").classList.remove("open");
+    renderHero();
+  }
+
+  let playerPlaying = true;
+  let playerPos = 24;
+  function openPlayer(id) {
+    const item = CATALOG.find(c => c.id === id);
+    if (!item) return;
+    playerPlaying = true;
+    document.getElementById("playerTitle").textContent = item.title;
+    document.getElementById("playerBody").innerHTML = `
+      <div style="height:220px;border-radius:18px;overflow:hidden;position:relative;border:1px solid var(--border);margin-bottom:18px;">
+        ${makePosterSVG(item)}
+        <div style="position:absolute;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;gap:18px;">
+          <button class="btn-glass-icon" onclick="playerPos=Math.max(0,playerPos-10); document.getElementById('pRange').value=playerPos;">-10s</button>
+          <button class="btn-glass-icon" id="pPlayBtn" style="width:56px;height:56px;background:var(--accent);color:#000;" onclick="playerPlaying=!playerPlaying; this.textContent=playerPlaying?'❚❚':'▶';">❚❚</button>
+          <button class="btn-glass-icon" onclick="playerPos=Math.min(100,playerPos+10); document.getElementById('pRange').value=playerPos;">+10s</button>
+        </div>
+      </div>
+      <input type="range" id="pRange" min="0" max="100" value="${playerPos}" oninput="playerPos=Number(this.value)" style="width:100%;accent-color:var(--accent);">`;
+    document.getElementById("playerModal").classList.add("open");
+  }
+  function togglePlayerSub() {
+    const b = document.getElementById("playerSubBtn");
+    b.textContent = b.textContent === "SUB" ? "DUB" : "SUB";
+  }
+  function closePlayer() {
+    document.getElementById("playerModal").classList.remove("open");
+  }
+
+  function openSearch() {
+    hideTopBar();
+    document.getElementById("searchModal").classList.add("open");
+    renderSearchResults();
+  }
+  function closeSearch() {
+    document.getElementById("searchModal").classList.remove("open");
+  }
+  function renderSearchResults() {
+    const q = (document.getElementById("searchInput").value || "").toLowerCase();
+    const res = CATALOG.filter(i => i.title.toLowerCase().includes(q) || i.genre.toLowerCase().includes(q));
+    document.getElementById("searchResults").innerHTML = `<div class="poster-grid">${res.map(posterCardHTML).join("")}</div>`;
+  }
+
+  /* ==================== MY VAULT ==================== */
+  function toggleVaultItem(id) {
+    if (state.vault[id]) {
+      delete state.vault[id];
+      showToast("Removed from Vault");
+    } else {
+      const item = CATALOG.find(c => c.id === id);
+      state.vault[id] = { status: "queued", ep: 0, total: item ? item.eps : 1 };
+      showToast("Added to Vault");
+    }
+    saveCurrentProfile();
+    renderHero();
+    renderDiscover();
+    renderExplore();
+    if (state.tab === "vault") renderVault();
+  }
+
+  function stepVaultEp(id, delta) {
+    const v = state.vault[id];
+    if (!v) return;
+    v.ep = Math.max(0, Math.min(v.total, v.ep + delta));
+    v.status = v.ep >= v.total ? "done" : v.ep === 0 ? "queued" : "watching";
+    saveCurrentProfile();
+    renderVault();
+  }
+
+  function cycleVaultStatus(id) {
+    const v = state.vault[id];
+    if (!v) return;
+    const order = ["watching", "queued", "done"];
+    v.status = order[(order.indexOf(v.status) + 1) % order.length];
+    if (v.status === "done") v.ep = v.total;
+    saveCurrentProfile();
+    renderVault();
+  }
+
+  function renderVault() {
+    const entries = Object.keys(state.vault).map(id => ({ id, item: CATALOG.find(c => c.id === id), v: state.vault[id] })).filter(x => x.item);
+    const watching = entries.filter(x => x.v.status === "watching").length;
+    const queued = entries.filter(x => x.v.status === "queued").length;
+    const done = entries.filter(x => x.v.status === "done").length;
+    const epsSeen = entries.reduce((sum, x) => sum + x.v.ep, 0);
+
+    let list = entries;
+    if (state.vaultFilter !== "all" && state.vaultFilter !== "eps") list = list.filter(x => x.v.status === state.vaultFilter);
+    if (state.vaultSection !== "all") list = list.filter(x => x.item.section === state.vaultSection);
+    if (state.vaultSort === "rating") list.sort((a, b) => b.item.rating - a.item.rating);
+    else if (state.vaultSort === "title") list.sort((a, b) => a.item.title.localeCompare(b.item.title));
+    else list.sort((a, b) => (b.v.ep / Math.max(1, b.v.total)) - (a.v.ep / Math.max(1, a.v.total)));
+
+    document.getElementById("vaultWrap").innerHTML = `
+      <div class="stats-grid">
+        <button class="stat-tile ${state.vaultFilter==='watching'?'active':''}" onclick="state.vaultFilter=state.vaultFilter==='watching'?'all':'watching'; renderVault();"><span class="stat-num">${watching}</span><span class="stat-lbl">Watching</span></button>
+        <button class="stat-tile ${state.vaultFilter==='queued'?'active':''}" onclick="state.vaultFilter=state.vaultFilter==='queued'?'all':'queued'; renderVault();"><span class="stat-num">${queued}</span><span class="stat-lbl">Queued</span></button>
+        <button class="stat-tile ${state.vaultFilter==='done'?'active':''}" onclick="state.vaultFilter=state.vaultFilter==='done'?'all':'done'; renderVault();"><span class="stat-num">${done}</span><span class="stat-lbl">Done</span></button>
+        <button class="stat-tile ${state.vaultFilter==='all'?'active':''}" onclick="state.vaultFilter='all'; renderVault();"><span class="stat-num">${epsSeen}</span><span class="stat-lbl">Eps Seen</span></button>
+      </div>
+      <div class="vault-bar">
+        <div class="top-pills">
+          ${["all", "cinema", "anime"].map(s => `<button class="seg-btn ${state.vaultSection===s?'active':''}" onclick="state.vaultSection='${s}'; renderVault();">${s[0].toUpperCase()+s.slice(1)}</button>`).join("")}
+        </div>
+        <select class="vault-select" onchange="state.vaultSort=this.value; renderVault();">
+          <option value="progress" ${state.vaultSort==='progress'?'selected':''}>Sort: Progress</option>
+          <option value="rating" ${state.vaultSort==='rating'?'selected':''}>Sort: Rating</option>
+          <option value="title" ${state.vaultSort==='title'?'selected':''}>Sort: Title</option>
+        </select>
+      </div>
+      <div class="vault-list">
+        ${list.length ? list.map(({ id, item, v }) => {
+          const pct = Math.round((v.ep / Math.max(1, v.total)) * 100);
+          return `<div class="vault-card">
+            <div class="vault-thumb" data-peek-id="${id}" onclick="openDetails('${id}')">${makePosterSVG(item)}</div>
+            <div class="vault-body">
+              <div class="vault-title">${escapeHtml(item.title)}</div>
+              <div class="vault-meta">${item.section.toUpperCase()} • ★ ${item.rating} • Ep ${v.ep}/${v.total}</div>
+              <div class="vault-prog-track"><div class="vault-prog-fill" style="width:${pct}%"></div></div>
+              <div class="vault-actions">
+                <button class="v-btn" onclick="stepVaultEp('${id}', -1)">-1</button>
+                <button class="v-btn primary" onclick="stepVaultEp('${id}', 1)">+1 Ep</button>
+                <button class="v-btn" onclick="cycleVaultStatus('${id}')">${v.status}</button>
+                <button class="v-btn" onclick="openPlayer('${id}')">▶</button>
+              </div>
+            </div>
+          </div>`;
+        }).join("") : `<div style="text-align:center;color:var(--text-muted);padding:40px 20px;font-size:13px;">No items in this filter.</div>`}
+      </div>`;
+  }
+
+  /* ==================== SETTINGS HUB (12 SECTIONS + EXTENSIONS) ==================== */
+  const SETTINGS_CATS = [
+    { id: "account", icon: "👤", title: "Account & Profile", sub: "Profiles, password & logout" },
+    { id: "playback", icon: "▶", title: "Playback Settings", sub: "Quality, speed, HDR & Data Saver" },
+    { id: "downloads", icon: "⬇", title: "Download Settings", sub: "Quality, WiFi-only & storage" },
+    { id: "audio", icon: "💬", title: "Audio & Subtitles", sub: "Languages & live style preview" },
+    { id: "language", icon: "🌐", title: "App Language", sub: "English, Hindi, Regional" },
+    { id: "lock", icon: "🔒", title: "Content Rating Lock", sub: "PIN protection & reset" },
+    { id: "network", icon: "📶", title: "Network & Connection", sub: "WiFi-only & data warning" },
+    { id: "cast", icon: "📺", title: "Cast & Devices", sub: "Chromecast & connected TVs" },
+    { id: "search", icon: "✨", title: "Search & Personalization", sub: "Hide watched & recommendations" },
+    { id: "notif", icon: "🔔", title: "Notifications", sub: "Episodes, recs & promos" },
+    { id: "accessibility", icon: "🎨", title: "Accessibility", sub: "Colorful / Dark / Light & font size" },
+    { id: "info", icon: "ℹ", title: "App Info & Updates", sub: "Version, changelog & FAQ" }
+  ];
+
+  function renderSettingsHub() {
+    const q = (document.getElementById("settingsSearch").value || "").toLowerCase();
+    const activeAddons = state.addons.filter(a => a.enabled).length;
+    const activeApis = state.apis.filter(a => a.key).length;
+    const filtered = SETTINGS_CATS.filter(c => c.title.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q));
+
+    document.getElementById("settingsHubWrap").innerHTML = `
+      <div class="ext-banner" onclick="openSubpage('extensions')">
+        <div>
+          <strong style="font-size:14px;display:block;color:var(--text);">Extensions &amp; APIs</strong>
+          <span style="font-size:11px;color:var(--text-muted);">${activeAddons} Add-ons • ${activeApis} APIs active</span>
+        </div>
+        <span style="font-size:16px;font-weight:900;">→</span>
+      </div>
+      <div class="s-list">
+        ${filtered.map(c => `
+          <div class="s-cat-card" onclick="openSubpage('${c.id}')">
+            <div class="s-cat-left">
+              <div class="s-cat-icon">${c.icon}</div>
+              <div>
+                <div class="s-cat-title">${c.title}</div>
+                <div class="s-cat-sub">${c.sub}</div>
+              </div>
+            </div>
+            <span style="color:var(--text-muted);">›</span>
+          </div>`).join("")}
+      </div>`;
+  }
+
+  let activeSubpage = null;
+  function openSubpage(id) {
+    activeSubpage = id;
+    const cat = SETTINGS_CATS.find(c => c.id === id);
+    document.getElementById("subpageTitle").textContent = id === "extensions" ? "Extensions & APIs" : (cat ? cat.title : "Settings");
+    renderSettingsSubpage(id);
+    document.getElementById("subpageModal").classList.add("open");
+  }
+  function closeSubpage() {
+    activeSubpage = null;
+    document.getElementById("subpageModal").classList.remove("open");
+    renderSettingsHub();
+  }
+
+  function togRow(label, sub, key) {
+    const on = !!state.settings[key];
+    return `<div class="s-row">
+      <div class="s-row-text"><strong>${label}</strong><span>${sub}</span></div>
+      <div class="toggle ${on ? "on" : ""}" onclick="state.settings['${key}']=!state.settings['${key}']; renderSettingsSubpage('${activeSubpage}');"></div>
+    </div>`;
+  }
+
+  function setTheme(mode, silent) {
+    state.theme = mode;
+    const phone = document.getElementById("phone");
+    phone.classList.toggle("theme-dark", mode === "dark");
+    phone.classList.toggle("theme-light", mode === "light");
+    const items = sectionItems();
+    if (items.length) applyAccent(items[state.heroIndex % items.length].genre);
+    if (!silent) showToast("Theme: " + mode);
+    if (activeSubpage === "accessibility") renderSettingsSubpage("accessibility");
+  }
+
+  function renderSettingsSubpage(id) {
+    const body = document.getElementById("subpageBody");
+    if (!body) return;
+
+    if (id === "extensions") {
+      const cats = ["All", "Streams", "Catalogs", "Subtitles", "Metadata"];
+      const list = state.addons.filter(a => state.addonCategory === "All" || a.cat === state.addonCategory);
+      body.innerHTML = `
+        <div style="padding:12px 16px 0;display:flex;justify-content:center;">
+          <div class="mode-pill">
+            <button class="mode-btn ${state.addonsTab==='addons'?'active':''}" onclick="state.addonsTab='addons'; renderSettingsSubpage('extensions');">Add-ons</button>
+            <button class="mode-btn ${state.addonsTab==='apis'?'active':''}" onclick="state.addonsTab='apis'; renderSettingsSubpage('extensions');">API Manager</button>
+          </div>
+        </div>
+        ${state.addonsTab === "addons" ? `
+          <div style="padding:14px 16px 6px;display:flex;gap:8px;">
+            <input class="s-input" id="addonUrlInput" placeholder="Paste manifest.json / repo.json / index.js">
+            <button class="s-btn primary" onclick="addAddonUrl()">Add</button>
+          </div>
+          <div style="padding:6px 16px;display:flex;gap:6px;overflow-x:auto;">
+            ${cats.map(c => `<button class="explore-chip ${state.addonCategory===c?'active':''}" style="padding:5px 10px;font-size:11px;" onclick="state.addonCategory='${c}'; renderSettingsSubpage('extensions');">${c}</button>`).join("")}
+          </div>
+          <div class="s-group" style="margin-top:10px;">
+            ${list.map((a, i) => `
+              <div class="s-row">
+                <div class="s-row-text">
+                  <strong>${escapeHtml(a.name)} <span style="font-size:9px;color:var(--accent);">${a.fmt}</span></strong>
+                  <span>${a.ver} • ${a.latency}ms • ${a.enabled ? "Online" : "Paused"}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button class="s-btn" onclick="moveAddon(${i},-1)">↑</button>
+                  <div class="toggle ${a.enabled?'on':''}" onclick="toggleAddon('${a.id}')"></div>
+                </div>
+              </div>`).join("")}
+          </div>
+          <div class="s-group-title">Safety &amp; Tools</div>
+          <div class="s-group">
+            <div class="s-row"><div class="s-row-text"><strong>Safe Mode</strong><span>Temporarily pause 3rd-party JS scripts</span></div><div class="toggle ${state.safeMode?'on':''}" onclick="state.safeMode=!state.safeMode; renderSettingsSubpage('extensions');"></div></div>
+            <div class="s-row"><div class="s-row-text"><strong>Request Logs</strong><span>Inspect API &amp; add-on status</span></div><button class="s-btn" onclick="showModal('<h3>Request Logs</h3><div style=\'font-size:11px;line-height:1.6;color:#cbd5e1;\'>${state.logs.join('<br>')}</div><div class=\'s-modal-actions\'><button class=\'s-btn primary\' onclick=\'closeModal()\'>Close</button></div>')">View</button></div>
+            <div class="s-row"><div class="s-row-text"><strong>Backup &amp; Restore</strong><span>Export/Import .json config</span></div><button class="s-btn primary" onclick="showToast('Backup JSON exported')">Export</button></div>
+          </div>` : `
+          <div style="padding:14px 16px 0;display:flex;justify-content:flex-end;">
+            <button class="s-btn primary" onclick="showModal('<h3>Add Custom API</h3><input class=\'s-input\' id=\'cApiName\' placeholder=\'API Name\' style=\'margin-bottom:8px;\'><input class=\'s-input\' id=\'cApiKey\' placeholder=\'Bearer / Key\'><div class=\'s-modal-actions\'><button class=\'s-btn\' onclick=\'closeModal()\'>Cancel</button><button class=\'s-btn primary\' onclick=\'saveCustomApi()\'>Save</button></div>')">+ Add Custom API</button>
+          </div>
+          <div class="s-group" style="margin-top:10px;">
+            ${state.apis.map(api => `
+              <div class="s-row">
+                <div class="s-row-text"><strong>${escapeHtml(api.name)}</strong><span>${api.key ? "••••••••" : "Not configured"} • ${api.status}</span></div>
+                <button class="s-btn primary" onclick="apiTest('${api.id}')">Test</button>
+              </div>`).join("")}
+          </div>`}`;
+      return;
+    }
+
+    if (id === "account") {
+      const p = state.settings.profiles[state.settings.activeProfile];
+      body.innerHTML = `
+        <div class="s-group-title">Active Profile</div>
+        <div class="s-group">
+          <div class="s-row"><div class="s-row-text"><strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(state.settings.email)}</span></div><button class="s-btn primary" onclick="openProfileGate()">Switch Profile</button></div>
+          <div class="s-row"><div class="s-row-text"><strong>Add New Profile</strong><span>Create an isolated profile</span></div><button class="s-btn" onclick="openAddProfileModal(false)">+ Add</button></div>
+          <div class="s-row"><div class="s-row-text"><strong>Change Password</strong><span>Update account credentials</span></div><button class="s-btn" onclick="showToast('Password updated')">Change</button></div>
+          <div class="s-row"><div class="s-row-text"><strong>Logout from All Devices</strong><span>End active sessions</span></div><button class="s-btn danger" onclick="showToast('Logged out elsewhere')">Logout All</button></div>
+        </div>`;
+      return;
+    }
+
+    if (id === "playback") {
+      body.innerHTML = `
+        <div class="s-group-title">Video &amp; Playback</div>
+        <div class="s-group">
+          <div class="s-row"><div class="s-row-text"><strong>Video Quality</strong><span>Preferred streaming resolution</span></div><select class="vault-select" onchange="state.settings.videoQuality=this.value"><option>Auto</option><option>1080p</option><option>4K</option><option>720p</option><option>480p</option></select></div>
+          ${togRow("Auto-play Next Episode", "Start next episode automatically", "autoplayNext")}
+          ${togRow("Auto-play Trailers", "Preview titles in details", "autoplayTrailers")}
+          ${togRow("Skip Intro / Recap", "Automatically jump ahead", "skipIntro")}
+          ${togRow("Resume Position", "Continue from last timestamp", "resumePos")}
+          ${togRow("Picture-in-Picture", "Floating mini player", "pip")}
+          ${togRow("Background Audio", "Keep audio when minimized", "bgAudio")}
+          ${togRow("HDR / Dolby Vision", "Enhanced dynamic range", "hdr")}
+          ${togRow("Data Saver Mode", "Lower bandwidth usage", "dataSaver")}
+        </div>`;
+      return;
+    }
+
+    if (id === "downloads") {
+      body.innerHTML = `<div class="s-group-title">Offline Downloads</div><div class="s-group">
+        ${togRow("Download over WiFi Only", "Save mobile data", "dlWifiOnly")}
+        ${togRow("Auto-delete After Watching", "Free up device space", "dlAutoDelete")}
+        <div class="s-row"><div class="s-row-text"><strong>Storage Location</strong><span>${state.settings.dlStorage}</span></div><button class="s-btn" onclick="state.settings.dlStorage=state.settings.dlStorage==='Internal'?'SD Card':'Internal'; renderSettingsSubpage('downloads');">Switch</button></div>
+      </div>`;
+      return;
+    }
+
+    if (id === "audio") {
+      body.innerHTML = `<div class="s-group-title">Audio &amp; Subtitles</div><div class="s-group">
+        <div class="s-row"><div class="s-row-text"><strong>Default Audio</strong><span>${state.settings.audioLang}</span></div><button class="s-btn" onclick="state.settings.audioLang=state.settings.audioLang==='English'?'Hindi':'English'; renderSettingsSubpage('audio');">Toggle</button></div>
+        <div class="s-row"><div class="s-row-text"><strong>Subtitle Size</strong><span>Live preview (${state.settings.subSize}px)</span></div><input type="range" min="11" max="22" value="${state.settings.subSize}" oninput="state.settings.subSize=this.value; document.getElementById('subPrev').style.fontSize=this.value+'px';"></div>
+      </div>
+      <div style="margin:14px 16px;padding:18px;border-radius:14px;background:#09090b;text-align:center;border:1px solid var(--border);">
+        <span id="subPrev" style="font-size:${state.settings.subSize}px;font-weight:700;color:#fff;">"Sample SMflix subtitle preview"</span>
+      </div>`;
+      return;
+    }
+
+    if (id === "accessibility") {
+      body.innerHTML = `<div class="s-group-title">Theme Mode</div><div class="s-group">
+        <div class="s-row"><div class="s-row-text"><strong>Appearance</strong><span>Select UI style</span></div>
+          <div class="top-pills">
+            <button class="seg-btn ${state.theme==='colorful'?'active':''}" onclick="setTheme('colorful')">Colorful</button>
+            <button class="seg-btn ${state.theme==='dark'?'active':''}" onclick="setTheme('dark')">Dark</button>
+            <button class="seg-btn ${state.theme==='light'?'active':''}" onclick="setTheme('light')">Light</button>
+          </div>
+        </div>
+        <div class="s-row"><div class="s-row-text"><strong>Font Size</strong><span>Scale app text</span></div><input type="range" min="0.9" max="1.15" step="0.05" value="${state.settings.fontScale}" oninput="state.settings.fontScale=this.value; document.getElementById('phone').style.setProperty('--font-scale', this.value);"></div>
+      </div>`;
+      return;
+    }
+
+    if (id === "info") {
+      body.innerHTML = `<div class="s-group-title">App Information</div><div class="s-group">
+        <div class="s-row"><div class="s-row-text"><strong>Version</strong><span>SMflix Glass v3.0.0 (AMOLED)</span></div><button class="s-btn primary" onclick="showToast('You are up to date')">Check Updates</button></div>
+        <div class="s-row"><div class="s-row-text"><strong>Replay Opening Scene</strong><span>Preview splash &amp; profile gate</span></div><button class="s-btn" onclick="closeSubpage(); openProfileGate(); replaySplash();">Replay</button></div>
+      </div>`;
+      return;
+    }
+
+    /* Remaining categories (language, lock, network, cast, search, notif) */
+    body.innerHTML = `<div class="s-group-title">${escapeHtml(id.toUpperCase())}</div><div class="s-group">
+      ${id === "lock" ? togRow("PIN-Protected Rating Lock", "Current PIN: " + state.settings.pinCode, "pinLock") : ""}
+      ${id === "network" ? togRow("WiFi-Only Mode", "Stream only on WiFi", "wifiOnly") : ""}
+      ${id === "cast" ? togRow("Chromecast & Screen Mirroring", "Discover nearby TVs", "chromecast") : ""}
+      ${id === "search" ? togRow("Hide Watched Content", "Exclude completed titles", "hideWatched") + togRow("Interest Recommendations", "Personalize home rows", "interestRecs") : ""}
+      ${id === "notif" ? togRow("New Episode Alerts", "Notify on release", "notifEp") + togRow("Recommendations", "Weekly picks", "notifRec") + togRow("Promotional", "News & tips", "notifPromo") : ""}
+      ${id === "language" ? `<div class="s-row"><div class="s-row-text"><strong>Interface Language</strong><span>${state.settings.appLang}</span></div><button class="s-btn primary" onclick="state.settings.appLang=state.settings.appLang==='English'?'Hindi':'English'; renderSettingsSubpage('language');">Switch</button></div>` : ""}
+    </div>`;
+  }
+
+  function addAddonUrl() {
+    const val = (document.getElementById("addonUrlInput").value || "").trim();
+    if (!val) return;
+    const fmt = val.includes("repo") ? "REPO" : val.endsWith(".js") ? "JS" : val.endsWith(".cs3") ? "CS3" : "MANIFEST";
+    state.addons.unshift({ id: "a" + Date.now(), name: val.split("/").pop().slice(0, 18) || "Custom Add-on", ver: "v1.0.0", fmt, cat: "Streams", latency: 125, enabled: true, url: val });
+    renderSettingsSubpage("extensions");
+    showToast("Add-on installed (" + fmt + ")");
+  }
+  function toggleAddon(id) {
+    const a = state.addons.find(x => x.id === id);
+    if (a) a.enabled = !a.enabled;
+    renderSettingsSubpage("extensions");
+  }
+  function moveAddon(i, dir) {
+    const t = i + dir;
+    if (t < 0 || t >= state.addons.length) return;
+    [state.addons[i], state.addons[t]] = [state.addons[t], state.addons[i]];
+    renderSettingsSubpage("extensions");
+  }
+  function apiTest(id) {
+    const api = state.apis.find(x => x.id === id);
+    if (!api) return;
+    api.status = api.key ? "Verified (98ms)" : "Key Missing";
+    renderSettingsSubpage("extensions");
+    showToast(api.name + ": " + api.status);
+  }
+  function saveCustomApi() {
+    const n = (document.getElementById("cApiName").value || "").trim();
+    const k = (document.getElementById("cApiKey").value || "").trim();
+    if (!n) return;
+    state.apis.push({ id: "c" + Date.now(), name: n, key: k, status: k ? "Active" : "Empty" });
+    closeModal();
+    renderSettingsSubpage("extensions");
+    showToast("Custom API added");
+  }
+
+  /* Generic Modal */
+  function showModal(html) {
+    document.getElementById("sModalBox").innerHTML = html;
+    document.getElementById("sModal").classList.add("open");
+  }
+  function closeModal() {
+    document.getElementById("sModal").classList.remove("open");
+  }
+
+  function renderAll() {
+    renderHero();
+    renderDiscover();
+    renderExplore();
+    renderVault();
+    renderSettingsHub();
+  }
+
+  /* ==================== INIT ==================== */
+  renderAll();
+  renderProfileGate();
+  startHeroTimer();
+  startSplash();
+</script>
+</body>
+</html>
+```
