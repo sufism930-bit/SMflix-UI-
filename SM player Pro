@@ -385,4 +385,4 @@
     -webkit-backdrop-filter: blur(12px);
     color: #fff;
     display: inline-flex;
-    align
+    align 
